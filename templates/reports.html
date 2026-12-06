@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+{% block title %}Reports{% endblock %}
+{% block body %}
+<h1>Reports</h1>
+<form class="card row" method="get">
+  <div><label for="from">From</label><input id="from" type="date" name="from" value="{{ d1 }}"></div>
+  <div><label for="to">To</label><input id="to" type="date" name="to" value="{{ d2 }}"></div>
+  <button class="primary">Show</button>
+</form>
+
+<div class="card">
+  <h3 style="margin-top:0">GST for the period</h3>
+  <div class="row" style="gap:32px;margin-bottom:12px">
+    <div><div class="muted">Output GST (sales)</div><div style="font-size:22px;font-weight:700">₹ {{ tax.sale.tax|rs }}</div></div>
+    <div><div class="muted">Input GST (purchases)</div><div style="font-size:22px;font-weight:700">₹ {{ tax.purchase.tax|rs }}</div></div>
+    <div><div class="muted">Difference (output − input)</div><div style="font-size:22px;font-weight:700">₹ {{ (tax.sale.tax - tax.purchase.tax)|rs }}</div></div>
+  </div>
+  <table>
+    <thead><tr><th>Type</th><th class="n">GST%</th><th class="n">Taxable</th><th class="n">CGST</th><th class="n">SGST</th><th class="n">IGST</th></tr></thead>
+    <tbody>{% for r in gst %}<tr><td>{{ 'Sales' if r.bill_type=='sale' else 'Purchases' }}</td><td class="n">{{ r.gst_rate|qty }}</td>
+      <td class="n">{{ r.taxable|rs }}</td><td class="n">{{ r.cgst|rs }}</td><td class="n">{{ r.sgst|rs }}</td><td class="n">{{ r.igst|rs }}</td></tr>
+    {% else %}<tr><td colspan="6" class="muted">No bills in these dates.</td></tr>{% endfor %}</tbody>
+  </table>
+  <p class="muted" style="font-size:13px;margin-bottom:0">Use this as a working summary for your accountant. It isn't a filed return, and the difference above doesn't account for credit carried forward.</p>
+</div>
+
+<div class="card" style="overflow-x:auto">
+  <h3 style="margin-top:0">Day by day</h3>
+  <table>
+    <thead><tr><th>Date</th><th class="n">Sale bills</th><th class="n">Sales ₹</th><th class="n">Purchases ₹</th></tr></thead>
+    <tbody>
+    {% set ns = namespace(s=0,p=0,n=0) %}
+    {% for r in daily %}{% set ns.s=ns.s+r.sales %}{% set ns.p=ns.p+r.purchases %}{% set ns.n=ns.n+r.n_sales %}
+      <tr><td>{{ r.bill_date[8:10] }}/{{ r.bill_date[5:7] }}/{{ r.bill_date[0:4] }}</td><td class="n">{{ r.n_sales }}</td><td class="n">{{ r.sales|rs }}</td><td class="n">{{ r.purchases|rs }}</td></tr>
+    {% endfor %}
+    </tbody>
+    <tfoot><tr><th>Total</th><th class="n">{{ ns.n }}</th><th class="n">{{ ns.s|rs }}</th><th class="n">{{ ns.p|rs }}</th></tr></tfoot>
+  </table>
+</div>
+
+<div class="card">
+  <h3 style="margin-top:0">Best-selling items</h3>
+  <table>
+    <thead><tr><th>Item</th><th class="n">Qty sold</th><th class="n">Sales ₹ (with GST)</th></tr></thead>
+    <tbody>{% for r in top %}<tr><td>{{ r.item_name }}</td><td class="n">{{ r.qty|qty }}</td><td class="n">{{ r.amt|rs }}</td></tr>
+    {% else %}<tr><td colspan="3" class="muted">No sales in these dates.</td></tr>{% endfor %}</tbody>
+  </table>
+</div>
+{% endblock %}

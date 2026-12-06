@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{% block title %}Billing{% endblock %}</title>
+<style>
+:root{--ink:#16202a;--muted:#5b6670;--line:#d4d9de;--bg:#f4f5f7;--card:#fff;--sale:#0b5cad;--pur:#8a4b08;--bad:#b42318;--ok:#18794e}
+*{box-sizing:border-box}
+body{margin:0;font:15px/1.45 system-ui,Segoe UI,Roboto,sans-serif;color:var(--ink);background:var(--bg)}
+nav{display:flex;flex-wrap:wrap;gap:4px;align-items:center;background:#16202a;padding:6px 12px}
+nav a{color:#dfe6ec;text-decoration:none;padding:8px 12px;border-radius:6px}
+nav a:hover,nav a.on{background:#2c3a48;color:#fff}
+nav .brand{font-weight:700;color:#fff;margin-right:12px}
+main{padding:16px;max-width:1280px;margin:0 auto}
+h1{font-size:22px;margin:4px 0 14px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:14px;margin-bottom:14px}
+table{border-collapse:collapse;width:100%}
+th,td{padding:6px 8px;border-bottom:1px solid var(--line);text-align:left}
+th{font-size:13px;color:var(--muted);font-weight:600;background:#fafbfc}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+input,select{font:inherit;padding:6px 8px;border:1px solid #b9c1c9;border-radius:5px;background:#fff;color:inherit}
+input:focus,select:focus{outline:2px solid #4c9aff;outline-offset:0;border-color:#4c9aff}
+label{font-size:13px;color:var(--muted);display:block;margin-bottom:2px}
+.row{display:flex;flex-wrap:wrap;gap:12px;align-items:flex-end}
+button,.btn{font:inherit;padding:8px 14px;border-radius:6px;border:1px solid #9aa5b1;background:#fff;color:var(--ink);cursor:pointer;text-decoration:none;display:inline-block}
+button.primary,.btn.primary{background:var(--sale);border-color:var(--sale);color:#fff;font-weight:600}
+button.link{border:0;background:none;color:var(--sale);padding:0;text-decoration:underline}
+.muted{color:var(--muted)}
+.cancelled td{color:#9aa;text-decoration:line-through}
+.tag{display:inline-block;padding:1px 8px;border-radius:10px;font-size:12px;background:#eef1f4}
+@media print{nav,.noprint{display:none!important}body{background:#fff}main{padding:0}}
+</style>
+{% block head %}{% endblock %}
+</head>
+<body>
+<nav class="noprint">
+  <span class="brand">Billing</span>
+  <a href="/bill/new/sale" class="{{ 'on' if request.path=='/bill/new/sale' }}">New sale <small>(F2)</small></a>
+  <a href="/bill/new/purchase" class="{{ 'on' if request.path=='/bill/new/purchase' }}">New purchase <small>(F3)</small></a>
+  <a href="/bills?type=sale" class="{{ 'on' if request.path=='/bills' and request.args.get('type','sale')=='sale' }}">Sales list</a>
+  <a href="/bills?type=purchase" class="{{ 'on' if request.path=='/bills' and request.args.get('type')=='purchase' }}">Purchase list</a>
+  <a href="/items" class="{{ 'on' if request.path=='/items' }}">Items &amp; stock</a>
+  <a href="/parties" class="{{ 'on' if request.path=='/parties' }}">Customers / suppliers</a>
+  <a href="/reports" class="{{ 'on' if request.path=='/reports' }}">Reports</a>
+  <a href="/settings" class="{{ 'on' if request.path=='/settings' }}">Settings</a>
+</nav>
+<main>{% block body %}{% endblock %}</main>
+<script>
+document.addEventListener('keydown', e => {
+  if (e.key === 'F2') { e.preventDefault(); location.href = '/bill/new/sale'; }
+  if (e.key === 'F3') { e.preventDefault(); location.href = '/bill/new/purchase'; }
+});
+</script>
+{% block scripts %}{% endblock %}
+</body>
+</html>

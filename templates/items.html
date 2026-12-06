@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+{% block title %}Items &amp; stock{% endblock %}
+{% block body %}
+<h1>Items &amp; stock</h1>
+<form class="card" method="post">
+  <h3 style="margin:0 0 10px">{{ 'Edit item' if edit else 'Add a new item' }}</h3>
+  {% if edit %}<input type="hidden" name="id" value="{{ edit.id }}">{% endif %}
+  <div class="row">
+    <div style="flex:1;min-width:180px"><label for="name">Item name</label><input id="name" name="name" required style="width:100%" value="{{ edit.name if edit else '' }}"></div>
+    <div><label for="category_id">Category</label><select id="category_id" name="category_id"><option value="">-</option>
+      {% for c in cats %}<option value="{{ c.id }}" {{ 'selected' if edit and edit.category_id==c.id }}>{{ c.name }}</option>{% endfor %}</select></div>
+    <div><label for="size">Size</label><input id="size" name="size" style="width:70px" value="{{ edit.size or '' if edit else '' }}"></div>
+    <div><label for="hsn">HSN</label><input id="hsn" name="hsn" style="width:90px" value="{{ edit.hsn or '' if edit else '' }}"></div>
+    <div><label for="unit">Unit</label><input id="unit" name="unit" style="width:60px" value="{{ edit.unit if edit else 'Pcs' }}"></div>
+    <div><label for="gst_mode">GST</label><select id="gst_mode" name="gst_mode">
+      <option value="clothing" {{ 'selected' if not edit or edit.gst_mode=='clothing' }}>Clothing (auto 5% / 18%)</option>
+      <option value="fixed" {{ 'selected' if edit and edit.gst_mode=='fixed' }}>Fixed rate</option></select></div>
+    <div><label for="gst_rate">Fixed GST %</label><input id="gst_rate" name="gst_rate" style="width:60px" value="{{ edit.gst_rate|qty if edit else '5' }}"></div>
+    <div><label for="sale_rate">Sale rate ₹</label><input id="sale_rate" name="sale_rate" style="width:90px" value="{{ edit.sale_rate|rs if edit else '' }}"></div>
+    <div><label for="purchase_rate">Purchase rate ₹</label><input id="purchase_rate" name="purchase_rate" style="width:90px" value="{{ edit.purchase_rate|rs if edit else '' }}"></div>
+    <div><label for="opening_stock">Opening stock</label><input id="opening_stock" name="opening_stock" style="width:80px" value="{{ edit.opening_stock|qty if edit else '0' }}"></div>
+    <div><label><input type="checkbox" name="active" {{ 'checked' if not edit or edit.active }}> In use</label></div>
+    <button class="primary">{{ 'Save changes' if edit else 'Add item' }}</button>
+    {% if edit %}<a class="btn" href="/items">Cancel</a>{% endif %}
+  </div>
+  <p class="muted" style="margin:8px 0 0;font-size:13px">Tip: an item typed on a bill that isn't in this list is added automatically. Rates update to the last rate billed. <b>Clothing (auto)</b> uses the rule in force since 22 Sep 2025: 5% when the sale value is up to ₹2,500 a piece, 18% above that, worked out on every bill line from the rate after discount. Use <b>Fixed rate</b> only for items that aren't readymade clothing. The fixed % is ignored for clothing items.</p>
+</form>
+<form class="card row" method="post">
+  <div><label for="new_category">New category (e.g. Pants, T-Shirts, Kids Wear)</label><input id="new_category" name="new_category" required style="width:280px"></div>
+  <button>Add category</button>
+</form>
+<div class="card" style="overflow-x:auto">
+<table>
+  <thead><tr><th>Category</th><th>Item</th><th>Size</th><th>HSN</th><th>Unit</th><th class="n">GST</th><th class="n">Sale ₹</th><th class="n">Purchase ₹</th><th class="n">In stock</th><th></th></tr></thead>
+  <tbody>
+  {% for r in rows %}
+  <tr style="{{ 'opacity:.5' if not r.active }}">
+    <td>{{ r.category or '-' }}</td><td><b>{{ r.name }}</b></td><td>{{ r.size or '' }}</td><td>{{ r.hsn or '' }}</td><td>{{ r.unit }}</td>
+    <td class="n">{{ 'Auto 5/18' if r.gst_mode=='clothing' else (r.gst_rate|qty ~ '%') }}</td><td class="n">{{ r.sale_rate|rs }}</td><td class="n">{{ r.purchase_rate|rs }}</td>
+    <td class="n" style="{{ 'color:var(--bad);font-weight:600' if r.in_stock is not none and r.in_stock <= 0 }}">{{ r.in_stock|qty }}</td>
+    <td><a href="/items?edit={{ r.id }}">Edit</a></td>
+  </tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+{% endblock %}

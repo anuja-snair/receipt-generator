@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% block title %}{{ bill_type|capitalize }} bills{% endblock %}
+{% block body %}
+<h1>{{ 'Sales' if bill_type=='sale' else 'Purchase' }} bills</h1>
+<form class="card row" method="get">
+  <input type="hidden" name="type" value="{{ bill_type }}">
+  <div><label for="from">From</label><input id="from" type="date" name="from" value="{{ d1 }}"></div>
+  <div><label for="to">To</label><input id="to" type="date" name="to" value="{{ d2 }}"></div>
+  <div style="flex:1;min-width:200px"><label for="q">Search name or bill no.</label><input id="q" name="q" value="{{ q }}" style="width:100%"></div>
+  <button class="primary">Show</button>
+</form>
+<div class="card" style="overflow-x:auto">
+<table>
+  <thead><tr><th>Date</th><th>No.</th>{% if bill_type=='purchase' %}<th>Their bill</th>{% endif %}<th>{{ 'Customer' if bill_type=='sale' else 'Supplier' }}</th><th class="n">Taxable</th><th class="n">GST</th><th class="n">Total</th><th></th></tr></thead>
+  <tbody>
+  {% for r in rows %}
+  <tr class="{{ 'cancelled' if r.cancelled }}">
+    <td>{{ r.bill_date[8:10] }}/{{ r.bill_date[5:7] }}/{{ r.bill_date[0:4] }}</td>
+    <td>{{ r.bill_no }}</td>
+    {% if bill_type=='purchase' %}<td>{{ r.supplier_bill_no or '' }}</td>{% endif %}
+    <td>{{ r.party_name }}{% if r.party_place %} <span class="muted">· {{ r.party_place }}</span>{% endif %}</td>
+    <td class="n">{{ r.taxable_total|rs }}</td>
+    <td class="n">{{ (r.cgst_total + r.sgst_total + r.igst_total)|rs }}</td>
+    <td class="n"><b>{{ r.grand_total|rs }}</b></td>
+    <td style="white-space:nowrap">
+      <a href="/bill/{{ r.id }}/print">Print</a> ·
+      <a href="/bill/{{ r.id }}/edit">Edit</a> ·
+      <form method="post" action="/bill/{{ r.id }}/cancel" style="display:inline" onsubmit="return confirm('{{ 'Restore' if r.cancelled else 'Cancel' }} bill {{ r.bill_no }}?')">
+        <button class="link">{{ 'Restore' if r.cancelled else 'Cancel' }}</button></form>
+    </td>
+  </tr>
+  {% else %}
+  <tr><td colspan="8" class="muted">No bills in these dates. Press F2 to make a sale bill or F3 for a purchase.</td></tr>
+  {% endfor %}
+  </tbody>
+  {% if rows %}<tfoot><tr><th colspan="{{ 6 if bill_type=='purchase' else 5 }}">{{ rows|rejectattr('cancelled')|list|length }} bills (cancelled not counted)</th><th class="n">{{ total|rs }}</th><th></th></tr></tfoot>{% endif %}
+</table>
+</div>
+{% endblock %}

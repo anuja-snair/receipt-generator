@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+{% block title %}Customers &amp; suppliers{% endblock %}
+{% block body %}
+<h1>Customers &amp; suppliers</h1>
+<form class="card" method="post">
+  {% if edit %}<input type="hidden" name="id" value="{{ edit.id }}">{% endif %}
+  <div class="row">
+    <div style="flex:1;min-width:180px"><label for="name">Name</label><input id="name" name="name" required style="width:100%" value="{{ edit.name if edit else '' }}"></div>
+    <div><label for="place">Place</label><input id="place" name="place" value="{{ edit.place or '' if edit else '' }}"></div>
+    <div><label for="phone">Phone</label><input id="phone" name="phone" style="width:130px" value="{{ edit.phone or '' if edit else '' }}"></div>
+    <div><label for="gstin">GSTIN</label><input id="gstin" name="gstin" style="width:170px" value="{{ edit.gstin or '' if edit else '' }}"></div>
+    <div><label for="state_code">State code</label><input id="state_code" name="state_code" style="width:60px" value="{{ edit.state_code if edit else '32' }}"></div>
+    <div><label for="party_type">Type</label><select id="party_type" name="party_type">
+      {% for t in ['customer','supplier','both'] %}<option {{ 'selected' if edit and edit.party_type==t }}>{{ t }}</option>{% endfor %}</select></div>
+  </div>
+  <div class="row" style="margin-top:10px">
+    <div style="flex:1"><label for="address">Address</label><input id="address" name="address" style="width:100%" value="{{ edit.address or '' if edit else '' }}"></div>
+    <button class="primary">{{ 'Save changes' if edit else 'Add' }}</button>
+    {% if edit %}<a class="btn" href="/parties">Cancel</a>{% endif %}
+  </div>
+  <p class="muted" style="margin:8px 0 0;font-size:13px">State code 32 is Kerala. A party with a different state code is billed with IGST automatically.</p>
+</form>
+<div class="card" style="overflow-x:auto">
+<table>
+  <thead><tr><th>Name</th><th>Place</th><th>Phone</th><th>GSTIN</th><th>State</th><th>Type</th><th></th></tr></thead>
+  <tbody>
+  {% for r in rows %}
+  <tr><td><b>{{ r.name }}</b></td><td>{{ r.place or '' }}</td><td>{{ r.phone or '' }}</td><td>{{ r.gstin or '' }}</td><td>{{ r.state_code }}</td>
+    <td><span class="tag">{{ r.party_type }}</span></td><td><a href="/parties?edit={{ r.id }}">Edit</a></td></tr>
+  {% else %}<tr><td colspan="7" class="muted">Customers are added automatically when you save a bill.</td></tr>{% endfor %}
+  </tbody>
+</table>
+</div>
+{% endblock %}

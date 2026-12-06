@@ -1,0 +1,81 @@
+{% extends "base.html" %}
+{% block title %}{{ 'Edit' if bill else 'New' }} {{ bill_type }} bill{% endblock %}
+{% block head %}
+<style>
+.bt-sale h1{color:var(--sale)} .bt-purchase h1{color:var(--pur)}
+.bt-purchase button.primary{background:var(--pur);border-color:var(--pur)}
+#lines input{width:100%;padding:5px 6px}
+#lines td{padding:3px 4px;border-bottom:1px solid #eceff2}
+#lines td.c-item{min-width:200px}
+#lines .w-s{width:70px}#lines select{font:inherit;padding:5px 4px;width:122px}#lines .c-gst small{color:var(--muted)}#lines .w-xs{width:58px}
+#lines td.calc{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap;padding-right:8px}
+#lines .del{border:0;background:none;color:var(--bad);font-size:18px;cursor:pointer;padding:0 6px}
+.totals{display:grid;grid-template-columns:auto auto;gap:4px 18px;justify-content:end;font-variant-numeric:tabular-nums}
+.totals div:nth-child(odd){color:var(--muted)} .totals div:nth-child(even){text-align:right}
+.totals .grand{font-size:22px;font-weight:700;color:var(--ink)!important}
+.words{text-align:right;color:var(--muted);margin-top:6px}
+#msg{min-height:22px;color:var(--bad);font-weight:600}
+.keys{font-size:13px;color:var(--muted)} kbd{border:1px solid #bbb;border-bottom-width:2px;border-radius:4px;padding:0 5px;font:12px monospace;background:#fff}
+.cancelled-note{background:#fdecea;color:var(--bad);padding:8px 12px;border-radius:6px;margin-bottom:10px;font-weight:600}
+</style>
+{% endblock %}
+{% block body %}
+<div class="bt-{{ bill_type }}">
+<h1>{{ 'Edit' if bill else 'New' }} {{ 'sale' if bill_type=='sale' else 'purchase' }} bill
+  <span class="muted" style="font-size:16px;font-weight:400">No. {{ bill_no }}{% if bill %} · {{ bill.fin_year }}{% endif %}</span></h1>
+{% if bill and bill.cancelled %}<div class="cancelled-note">This bill is cancelled. It is not counted in reports or stock.</div>{% endif %}
+
+<div class="card">
+  <div class="row">
+    <div><label for="bill_no">Bill no.</label><input id="bill_no" class="w-s" style="width:80px" value="{{ bill_no }}" {{ 'readonly' if bill }}></div>
+    <div><label for="bill_date">Date</label><input id="bill_date" type="date" value="{{ today }}"></div>
+    {% if bill_type == 'purchase' %}
+    <div><label for="supplier_bill_no">Supplier's bill no.</label><input id="supplier_bill_no" style="width:130px" value="{{ bill.supplier_bill_no if bill and bill.supplier_bill_no else '' }}"></div>
+    {% endif %}
+    <div style="flex:1;min-width:220px"><label for="party_name">{{ 'Customer' if bill_type=='sale' else 'Supplier' }} name</label>
+      <input id="party_name" list="partylist" autocomplete="off" style="width:100%" value="{{ bill.party_name if bill else '' }}" autofocus></div>
+    <div><label for="party_place">Place</label><input id="party_place" style="width:150px" value="{{ bill.party_place if bill and bill.party_place else '' }}"></div>
+    <div><label for="party_gstin">GSTIN (if any)</label><input id="party_gstin" style="width:170px" value="{{ bill.party_gstin if bill and bill.party_gstin else '' }}"></div>
+    <div><label><input type="checkbox" id="is_interstate" {{ 'checked' if bill and bill.is_interstate }}> Other state (IGST)</label></div>
+  </div>
+</div>
+
+<div class="card" style="overflow-x:auto">
+<table id="lines">
+  <thead><tr><th>Sl</th><th>Item</th><th>Size</th><th>HSN</th><th>Unit</th><th>GST</th><th class="n">Rate</th><th class="n">Qty</th><th class="n">Disc ₹</th><th class="n">Amount</th><th class="n">GST</th><th class="n">Net amt</th><th></th></tr></thead>
+  <tbody></tbody>
+</table>
+<p class="keys noprint">Type a few letters of the item and pick it · <kbd>Enter</kbd> next box (after Qty it starts a new line) · <kbd>Ctrl</kbd>+<kbd>S</kbd> save · <kbd>Ctrl</kbd>+<kbd>Enter</kbd> save &amp; print · <kbd>F2</kbd> new sale · <kbd>F3</kbd> new purchase</p>
+</div>
+
+<div class="card">
+  <div class="row" style="justify-content:space-between;align-items:flex-start">
+    <div>
+      <div id="msg"></div>
+      <div class="row">
+        <button class="primary" id="saveprint">Save &amp; print</button>
+        <button id="save">Save</button>
+        {% if bill %}<a class="btn" href="/bill/{{ bill.id }}/print">View print</a>{% endif %}
+      </div>
+    </div>
+    <div>
+      <div class="totals" id="totals"></div>
+      <div class="words" id="words"></div>
+    </div>
+  </div>
+</div>
+</div>
+
+<datalist id="partylist">
+{% for p in parties %}<option value="{{ p.name }}">{{ p.place or '' }}</option>{% endfor %}
+</datalist>
+<datalist id="itemlist">
+{% for i in items %}<option value="{{ i.name }}{{ ' - ' ~ i.size if i.size }} · ₹{{ (i.sale_rate if bill_type=='sale' else (i.purchase_rate or i.sale_rate))|rs }}">{{ i.category or '' }}</option>{% endfor %}
+</datalist>
+{% endblock %}
+{% block scripts %}
+<script id="boot" type="application/json">{{ {
+  'bill_type': bill_type, 'bill': bill, 'lines': lines, 'items': items, 'parties': parties,
+  'shop_state': shop.state_code, 'clothing': CLOTHING } | tojson }}</script>
+<script src="/static/bill.js"></script>
+{% endblock %}

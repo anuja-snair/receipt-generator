@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>{{ 'Invoice' if bill.bill_type=='sale' else 'Purchase' }} {{ bill.bill_no }} - {{ bill.party_name }}</title>
+<style>
+/* margin 0 leaves no room for the browser's date/time/title/URL header and footer */
+@page{size:A4;margin:0}
+*{box-sizing:border-box}
+body{margin:0;font:12.5px/1.35 "Segoe UI",Arial,sans-serif;color:#000;background:#e9ecef}
+.page{background:#fff;width:194mm;height:281mm;margin:12px auto;padding:6mm 7mm;display:flex;flex-direction:column;border:1px solid #000;overflow:hidden}
+.head{text-align:center;border-bottom:1px solid #000;padding-bottom:6px;position:relative}
+.head h1{margin:0;font-size:20px;letter-spacing:.5px}
+.head .gst{position:absolute;right:0;top:0;font-weight:600}
+.title{text-align:center;font-weight:700;letter-spacing:2px;margin:6px 0;font-size:14px}
+.meta{display:grid;grid-template-columns:1fr 210px;border-top:1px solid #000;border-bottom:1px solid #000}
+.meta>div{padding:6px 8px}.meta>div+div{border-left:1px solid #000}
+.meta b{display:inline-block;min-width:62px}
+table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}
+th{border-bottom:1px solid #000;padding:4px 5px;text-align:left;font-size:11.5px}
+td{padding:3px 5px;vertical-align:top}
+.n{text-align:right;white-space:nowrap}
+th+th,td+td{border-left:1px solid #000}
+.grow{flex:1;display:flex;flex-direction:column}
+.grow table{flex:1}
+tr.fill td{height:100%}
+tr.sub td{border-top:1px dashed #000;font-weight:600}
+tr.tax td{font-weight:600}
+.foot{display:grid;grid-template-columns:1fr 240px;border-top:1px solid #000}
+.foot>div{padding:6px 8px}.foot>div+div{border-left:1px solid #000}
+.total{font-size:16px;font-weight:700;display:flex;justify-content:space-between}
+.sign{display:flex;justify-content:space-between;margin-top:34px;font-size:12px}
+.cancel{position:fixed;top:40%;left:0;right:0;text-align:center;font-size:80px;color:rgba(200,0,0,.25);transform:rotate(-20deg);font-weight:800;pointer-events:none}
+.bar{text-align:center;padding:10px;font:14px system-ui,sans-serif}
+.bar a,.bar button{margin:0 6px;padding:7px 14px;border:1px solid #888;border-radius:6px;background:#fff;color:#000;text-decoration:none;cursor:pointer;font:inherit}
+.bar .primary{background:#0b5cad;color:#fff;border-color:#0b5cad}
+.page.compact{font-size:11px;line-height:1.2}.page.compact td{padding:1px 5px}
+.page.multi{height:auto;min-height:281mm;overflow:visible}.page.multi tr{break-inside:avoid}
+@media print{html,body{background:#fff;width:210mm;height:297mm;overflow:hidden}.page{margin:8mm auto 0;page-break-inside:avoid;break-inside:avoid}.bar,.cancel-screen{display:none}}
+</style>
+</head>
+<body>
+<div class="bar">
+  <button class="primary" onclick="window.print()">Print (Ctrl+P)</button>
+  <a href="/bill/{{ bill.id }}/edit">Edit</a>
+  <a href="/bill/new/{{ bill.bill_type }}">New {{ bill.bill_type }} (F2/F3)</a>
+  <a href="/bills?type={{ bill.bill_type }}">Back to list</a>
+</div>
+{% if bill.cancelled %}<div class="cancel">CANCELLED</div>{% endif %}
+<div class="page">
+  <div class="head">
+    {% if shop.gstin %}<div class="gst">GSTN: {{ shop.gstin }}</div>{% endif %}
+    <h1>{{ shop.name }}</h1>
+    <div>{{ shop.address1 or '' }}</div><div>{{ shop.address2 or '' }}</div><div>{{ shop.address3 or '' }}</div>
+  </div>
+  <div class="title">{{ ('TAX INVOICE' if shop.gstin else 'INVOICE') if bill.bill_type=='sale' else 'PURCHASE' }}</div>
+  <div class="meta">
+    <div>
+      <b>{{ 'To' if bill.bill_type=='sale' else 'From' }} :</b> {{ bill.party_name }}{% if bill.party_place %}, {{ bill.party_place }}{% endif %}
+      {% if party and party.address %}<div>{{ party.address }}</div>{% endif %}
+      {% if bill.party_gstin %}<div><b>GSTIN :</b> {{ bill.party_gstin }}</div>{% endif %}
+    </div>
+    <div>
+      <div><b>{{ 'Inv. No.' if bill.bill_type=='sale' else 'Pur. No.' }}</b>: {{ bill.bill_no }}</div>
+      {% if bill.supplier_bill_no %}<div><b>Their bill</b>: {{ bill.supplier_bill_no }}</div>{% endif %}
+      <div><b>Date</b>: {{ bill.bill_date[8:10] }}/{{ bill.bill_date[5:7] }}/{{ bill.bill_date[0:4] }}</div>
+    </div>
+  </div>
+  <div class="grow">
+  <table>
+    <thead><tr><th>Sl.</th><th>HSN</th><th>Item</th><th>Unit</th><th class="n">GST%</th><th class="n">Rate</th><th class="n">Qty</th><th class="n">Amount</th><th class="n">Disc</th><th class="n">GST</th><th class="n">NetAmt</th></tr></thead>
+    <tbody>
+    {% set ns = namespace(qty=0, amt=0, disc=0, tax=0) %}
+    {% for l in lines %}
+      {% set ns.qty = ns.qty + l.qty %}{% set ns.amt = ns.amt + l.amount %}{% set ns.disc = ns.disc + l.discount %}{% set ns.tax = ns.tax + l.cgst + l.sgst + l.igst %}
+      <tr><td>{{ l.sl_no }}</td><td>{{ l.hsn or '' }}</td><td>{{ l.item_name }}{% if l.size %} ({{ l.size }}){% endif %}</td><td>{{ l.unit }}</td>
+        <td class="n">{{ l.gst_rate|qty }}</td><td class="n">{{ l.rate|rs }}</td><td class="n">{{ l.qty|qty }}</td>
+        <td class="n">{{ l.amount|rs }}</td><td class="n">{{ l.discount|rs }}</td><td class="n">{{ (l.cgst+l.sgst+l.igst)|rs }}</td><td class="n">{{ l.net_amount|rs }}</td></tr>
+    {% endfor %}
+      <tr class="sub"><td></td><td></td><td></td><td></td><td></td><td></td><td class="n">{{ ns.qty|qty }}</td>
+        <td class="n">{{ ns.amt|rs }}</td><td class="n">{{ ns.disc|rs }}</td><td class="n">{{ ns.tax|rs }}</td><td class="n">{{ (bill.taxable_total + ns.tax)|rs }}</td></tr>
+      {% if bill.is_interstate %}
+      <tr class="tax"><td></td><td></td><td>IGST</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td class="n">{{ bill.igst_total|rs }}</td></tr>
+      {% else %}
+      <tr class="tax"><td></td><td></td><td>CGST</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td class="n">{{ bill.cgst_total|rs }}</td></tr>
+      <tr class="tax"><td></td><td></td><td>SGST</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td class="n">{{ bill.sgst_total|rs }}</td></tr>
+      {% endif %}
+      {% if bill.round_off %}<tr class="tax"><td></td><td></td><td>Rounded</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td class="n">{{ bill.round_off|rs }}</td></tr>{% endif %}
+      <tr class="fill"><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+    </tbody>
+  </table>
+  </div>
+  <div class="foot">
+    <div>({{ bill.grand_total|words }})</div>
+    <div class="total"><span>Total Amount :</span><span>{{ bill.grand_total|rs }}</span></div>
+  </div>
+</div>
+<script>
+// Fit the bill on one page: shrink long bills a little; if still too long, let it run onto
+// a second page instead of cutting rows off.
+(() => {
+  const p = document.querySelector('.page');
+  const over = () => p.scrollHeight > p.clientHeight + 1;
+  if (over()) p.classList.add('compact');
+  if (over()) p.classList.add('multi');
+})();
+</script>
+{% if auto %}
+<script>
+window.addEventListener('load', () => setTimeout(() => window.print(), 300));
+window.addEventListener('afterprint', () => { location.href = '/bill/new/{{ bill.bill_type }}'; });
+</script>
+{% endif %}
+<script>
+document.addEventListener('keydown', e => {
+  if (e.key === 'F2') location.href = '/bill/new/sale';
+  if (e.key === 'F3') location.href = '/bill/new/purchase';
+});
+</script>
+</body>
+</html>

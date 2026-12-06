@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% block title %}Settings{% endblock %}
+{% block body %}
+<h1>Settings</h1>
+<form class="card" method="post" style="max-width:640px">
+  <h3 style="margin-top:0">Shop details printed on every bill</h3>
+  <p><label for="name">Shop name</label><input id="name" name="name" style="width:100%" value="{{ shop.name }}"></p>
+  <p><label for="address1">Address line 1</label><input id="address1" name="address1" style="width:100%" value="{{ shop.address1 or '' }}"></p>
+  <p><label for="address2">Address line 2</label><input id="address2" name="address2" style="width:100%" value="{{ shop.address2 or '' }}"></p>
+  <p><label for="address3">Address line 3</label><input id="address3" name="address3" style="width:100%" value="{{ shop.address3 or '' }}"></p>
+  <div class="row">
+    <div><label for="gstin">GSTIN</label><input id="gstin" name="gstin" value="{{ shop.gstin or '' }}"></div>
+    <div><label for="state_code">State code</label><input id="state_code" name="state_code" style="width:70px" value="{{ shop.state_code }}"></div>
+    <button class="primary">Save</button>
+  </div>
+</form>
+<div class="card" style="max-width:640px">
+  <h3 style="margin-top:0">Your data</h3>
+  <p>All bills are kept in one file:<br><code>{{ db_path }}</code></p>
+  <p>Each day the program first starts, it saves a copy to:<br><code>{{ backup_dir }}</code><br>
+  <span class="muted">The last 60 days are kept. Copy this folder to a pen drive or Google Drive now and then, in case the computer fails.</span></p>
+</div>
+{% endblock %}

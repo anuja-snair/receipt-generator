@@ -1,0 +1,11 @@
+# Shop data - never commit (customer names, sales, GST figures)
+billing.db
+billing.db-*
+*.db
+backups/
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
